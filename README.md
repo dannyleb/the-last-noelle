@@ -6,12 +6,16 @@ A 16-bit, 80s slasher inspired scene that runs in the browser. Noelle, Ben and t
 
 ## Play
 
+It opens on an old TV. Tap the knob until you reach channel 3, then push the tape into the VCR. Add `#skip` to the address to go straight to the game.
+
 - **Drag** Noelle, Ben, Pen or Arch with a finger or mouse. Pull toward the edge of the screen to scroll. The others follow.
 - **Light candles** by walking into them or tapping them. Enough burning at once opens the gate at the far right.
 - **Run from the reaper.** If he touches Noelle or Ben, it's back to the start. Lit candles slow him down because he stops to snuff them.
 - **Drag a dog** into him to scare him off.
 - **Get through the gate** to survive the night. He's faster every night.
-- **Tap** anyone for a trick. Drag empty ground to look around.
+- **Tap Noelle** (or the guitar button) for a riff that stuns him.
+- **Tap Ben** (or the wig button) for a disguise. The reaper can't recognize him, and stops to stare if he's close.
+- **Tap a dog** to say hello. Drag empty ground to look around.
 - **Keyboard:** 1 to 4 picks a character, arrows or WASD move, Space does the trick.
 
 Sound starts with your first tap or key press. The speaker button mutes it and remembers your choice.
@@ -29,4 +33,5 @@ Plain HTML, CSS and JavaScript with no build step, libraries or image assets. Op
 | `js/sprites.js` | Characters, dogs, palette and pixel font |
 | `js/scene.js` | Backdrop and title lettering |
 | `js/audio.js` | Music and SNES-style sound effects, all generated in code |
+| `js/splash.js` | The TV and VCR opening |
 | `js/main.js` | Input, behaviour, lighting and drawing |

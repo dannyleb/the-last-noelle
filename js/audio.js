@@ -38,6 +38,12 @@ const SAMPLES = (() => {
     tread: [.55, .08, .3, () => { const a = osc(), l = low(); return t => sin(a(mix(95, 36, t / .1))) * dec(t, 13) + l(nz(), 500) * dec(t, 26); }],
     beat: [.6, .02, .5, () => { const a = osc(); return t => { const u = t < .2 ? t : t - .2; return sin(a(mix(88, 40, u / .1))) * dec(u, 22) * (t < .2 ? 1 : .75); }; }],
     gate: [.7, 0, 2.4, () => { const b = bell(147, 1.5), c = bell(220, 1.8), a = osc(), l = low(); return t => b(t) + (t > .35 ? c(t - .35) : 0) + l(saw(a(mix(90, 210, t / 1.2) + Math.sin(t * 60) * 12)), 1500) * .4 * Math.sin(Math.PI * Math.min(1, t / 1.2)); }],
+    stun: [.5, .04, 1.1, () => { const a = osc(), b = osc(), l = low(); return t => l(sq(a(mix(1500, 130, Math.sqrt(t)) * (1 + .3 * sin(b(34)))), .25), 3800) * dec(t, 3.4); }],
+    charm: [.42, 0, 1.3, notes([[72, 0], [76, .06], [79, .12], [83, .18], [84, .24], [88, .3], [91, .36], [96, .44]], p => tri(p) * .7 + sin(p) * .4, 4)],
+    knob: [.75, .05, .16, () => { const a = osc(), h = low(); return t => { const n = nz(), u = t < .045 ? t : t - .045; return (n - h(n, 900)) * dec(u, 110, .001) + sin(a(mix(260, 90, u / .04))) * dec(u, 45, .001); }; }],
+    deny: [.5, .03, .22, () => { const a = osc(), l = low(); return t => { const u = t % .1; return t > .2 ? 0 : sin(a(130)) * dec(u, 40, .001) + l(nz(), 1400) * dec(u, 60, .001); }; }],
+    tape: [.8, 0, .95, () => { const a = osc(), l = low(), h = low(); return t => { const sl = t < .5 ? l(nz(), 1700) * .5 * Math.sin(Math.PI * t / .5) : 0; let s = sl; for (const [at, f, v] of [[.5, 150, 1], [.68, 95, 1.2], [.82, 210, .6]]) { const u = t - at; if (u >= 0 && u < .14) { const n = nz(); s += v * (sin(a(mix(f * 1.6, f, u / .03))) * dec(u, 30, .001) + (n - h(n, 1200)) * .5 * dec(u, 70, .001)); } } return s; }; }],
+    reel: [.34, 0, 2, () => { const a = osc(), b = osc(), l = low(); return t => l(saw(a(mix(60, 172, t / .7))) * .6 + sq(b(mix(90, 258, t / .7)), .3) * .25 + nz() * .35, 1100) * Math.min(1, t * 6) * Math.min(1, (2 - t) * 2); }],
     poof: [.7, .03, 1, () => { const l = low(), a = osc(), b = osc(); return t => l(nz(), mix(5200, 250, t / .6)) * 1.2 * dec(t, 4.5) + sq(a(mix(900, 50, Math.sqrt(t / .7)) * (1 + .12 * sin(b(21)))), .5) * .4 * dec(t, 5); }],
     thunder: [.7, .1, 2.4, () => { const l = low(), k = low(); let r = 1; return t => { if (Math.random() < .0012) r = .6 + Math.random() * .8; r *= .99992; return k(l(nz(), mix(2600, 130, t / .35)), 1800) * r * dec(t, 1.5); }; }],
     dark: [.75, 0, 2, () => { const v = [62, 63, 68, 69, 74, 75].map(n => [osc(), n]), l = low(), b = osc(); return t => l(v.reduce((s, [o, n]) => s + saw(o(hz(n) * (1 - t * .05))), 0), 4200) * .22 * dec(t % .34 < .3 ? t : 9, 1.1) * (t < 1 ? 1 : .7) + sin(b(mix(120, 30, t / .5))) * dec(t, 3); }],
@@ -49,13 +55,16 @@ const SAMPLES = (() => {
 })();
 
 const Sound = (() => {
-  let ac, sfx, music, on = true, timer, step = 0, next = 0; const bufs = {}, lastAt = {}, hz = n => 440 * Math.pow(2, (n - 69) / 12);
+  let ac, sfx, music, speaker, snow, hum, mode = 'tv', on = true, timer, step = 0, next = 0; const bufs = {}, lastAt = {}, hz = n => 440 * Math.pow(2, (n - 69) / 12);
   try { on = localStorage.getItem('last-noelle-sound') !== 'off'; } catch (e) {}
   function build() {
     ac = new (window.AudioContext || window.webkitAudioContext)(); const out = ac.createDynamicsCompressor(), wet = ac.createGain(), d = ac.createDelay(1), fb = ac.createGain(), f = ac.createBiquadFilter(), send = ac.createGain();
-    sfx = ac.createGain(); sfx.gain.value = .9; music = ac.createGain(); music.gain.value = .5; out.connect(ac.destination); sfx.connect(out); music.connect(out);
+    sfx = ac.createGain(); sfx.gain.value = .9; music = ac.createGain(); music.gain.value = .5; out.connect(ac.destination); sfx.connect(out); speaker = ac.createBiquadFilter(); speaker.type = 'lowpass'; speaker.frequency.value = mode === 'game' ? 18000 : 900; music.connect(speaker); speaker.connect(out);
     d.delayTime.value = .128; fb.gain.value = .42; f.type = 'lowpass'; f.frequency.value = 2600; send.gain.value = .4; wet.gain.value = .75; // the echo unit
-    sfx.connect(send); music.connect(send); send.connect(d); d.connect(f); f.connect(fb); fb.connect(d); f.connect(wet); wet.connect(out);
+    sfx.connect(send); speaker.connect(send); send.connect(d); d.connect(f); f.connect(fb); fb.connect(d); f.connect(wet); wet.connect(out);
+    // television: a loop of static and a test tone, both silent until a channel asks for them
+    const b = ac.createBuffer(1, 2 * SAMPLES.SR, SAMPLES.SR), n = b.getChannelData(0), s = ac.createBufferSource(), tf = ac.createBiquadFilter(), o = ac.createOscillator(); for (let i = 0; i < n.length; i++) n[i] = Math.round((Math.random() * 2 - 1) * 7) / 7;
+    s.buffer = b; s.loop = true; tf.type = 'bandpass'; tf.frequency.value = 2600; tf.Q.value = .35; snow = ac.createGain(); snow.gain.value = 0; hum = ac.createGain(); hum.gain.value = 0; o.type = 'square'; o.frequency.value = 660; s.connect(tf); tf.connect(snow); snow.connect(out); o.connect(hum); hum.connect(out); s.start(); o.start();
   }
   function tone(n, t, len, type, vol, cut) {
     const o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); o.type = type; o.frequency.value = hz(n); f.type = 'lowpass'; f.frequency.value = cut;
@@ -63,6 +72,7 @@ const Sound = (() => {
   }
   const arp = [57, 64, 60, 69, 57, 65, 60, 68], bass = [33, 33, 29, 28];
   function tick() {
+    if (mode === 'tv') { next = ac.currentTime + .05; step = 0; return; } // no score until the tape plays
     if (next < ac.currentTime - .5) next = ac.currentTime + .05;
     while (next < ac.currentTime + .25) {
       const bar = Math.floor(step / 16) % 4, i = step % 16;
@@ -77,9 +87,12 @@ const Sound = (() => {
   // render the samples in small pieces so the first one plays without a hitch
   const queue = [...SAMPLES.names]; (function warm() { const n = queue.shift(); if (n) { SAMPLES.get(n); setTimeout(warm, 12); } })();
   return {
-    get on() { return on; },
+    get on() { return on; }, get info() { return { state: ac ? ac.state : 'none', mode, snow: snow ? snow.gain.value : 0 }; },
     unlock() { if (on && (!ac || ac.state !== 'running' || !timer)) start(); }, // browsers only allow sound after a tap, click or key
     toggle() { on = !on; on ? start() : stop(); try { localStorage.setItem('last-noelle-sound', on ? 'on' : 'off'); } catch (e) {} return on; },
+    early() { if (on) { try { start(); } catch (e) {} } }, // some browsers allow sound straight away; the rest wait for the first tap
+    tv(v, h) { if (!ac) return; snow.gain.setTargetAtTime(v * .2, ac.currentTime, .015); hum.gain.setTargetAtTime(h * .018, ac.currentTime, .015); },
+    scene(m) { mode = m; if (ac) speaker.frequency.setTargetAtTime(m === 'game' ? 18000 : 900, ac.currentTime, .9); },
     hide(h) { if (!on || !ac) return; h ? stop() : start(); },
     play(n, pan = 0, gap = .04, pitch = 1) {
       if (!on || !ac || !timer) return; const t = ac.currentTime; if (t - (lastAt[n] || -9) < gap) return; lastAt[n] = t;

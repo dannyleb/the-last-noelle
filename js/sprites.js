@@ -18,6 +18,8 @@ const PAL = {
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
 const ART = {
+  guitar: ['...WW....WW..', '.WWWWW.WWWWW.', 'WWWWtttttWW..', 'WWWtYYtttt...', 'WWWtttttttt..', 'WWWWtttWW....', 'WWWWtttWW....', 'WWWtYYttttt..', 'WWYtttttttt..', 'WYWYtttttWWW.', '.VWWVWWWWWW..', '..VVV..VVV...'],
+  shades: ['......MLLLLM......', '....MLLMMMMLLM....', '...MLMhhhhhhMLM...', '..MLMhhhhhhhhMLM..', '..LLMssssssssMLL..', 'W.LMssssssssssML.W', 'WWWWWWWssssWWWWWWW', '.WggggWWWWWWggggW.', '.LWgGggWssWgGggWL.', '.LLWWWWssssWWWWLL.', '.MLLbbssssssbbLLM.', '..LLbbbmmmmbbbLL..', '..MLLbbbbbbbbLLM..', '...MLLbbbbbbLLM...'],
   noelleHead: [
     '......hhhhhhh.....',
     '....hhHHHHhhhhh...',
@@ -219,7 +221,7 @@ function guitar(g, x, y) { // white double-neck, gold hardware
     if (i % 3 === 0) { R(g, 'W', x + 11 + i, yy + 1, 1, 1); R(g, 'W', x + 11 + i, yy + 7, 1, 1); }
   }
   R(g, 'W', x + 28, y - 6, 4, 4); R(g, 'W', x + 28, y, 4, 4); R(g, 'Y', x + 29, y - 7, 2, 1); R(g, 'Y', x + 29, y + 4, 2, 1);
-  plot(g, ['...WW....WW..', '.WWWWW.WWWWW.', 'WWWWtttttWW..', 'WWWtYYtttt...', 'WWWtttttttt..', 'WWWWtttWW....', 'WWWWtttWW....', 'WWWtYYttttt..', 'WWYtttttttt..', 'WYWYtttttWWW.', '.VWWVWWWWWW..', '..VVV..VVV...'], x, y - 1);
+  plot(g, ART.guitar, x, y - 1);
 }
 
 function person(who, pose, f) {
@@ -246,7 +248,7 @@ function person(who, pose, f) {
   // head
   const hy = ty - 16;
   if (nb) { plot(g, ART.noelleHead, cx - 9, hy - 1); }
-  else if (pose === 'trick') plot(g, ART.wigHead, cx - 9, hy - 2);
+  else if (pose === 'trick' || who === 'wig') plot(g, ART.wigHead, cx - 9, hy - 2);
   else {
     [[-10, 11], [-11, 13], [-9, 15], [-11, 16], [-10, 18], [7, 12], [8, 14], [7, 16], [8, 18]].forEach(([x, y], i) => { R(g, 'c', cx + x, hy + y, 3, 3); R(g, 'C', cx + x + i % 2, hy + y, 2, 1); }); // curls
     plot(g, ART.benHead, cx - 9, hy - 3); if (pose === 'blink') { R(g, 'S', cx - 5, hy + 6, 3, 1); R(g, 'S', cx + 3, hy + 6, 3, 1); } }
@@ -288,7 +290,7 @@ function snufferSprite(f) { // hooded figure with a long brass candle snuffer
 }
 
 const SPR = { noelle: {}, ben: {}, pen: {}, arch: {}, snuffer: [] };
-for (const w of ['noelle', 'ben']) SPR[w] = {
+for (const w of ['noelle', 'ben', 'wig']) SPR[w] = {
   idle: [0, 1].map(f => person(w, 'idle', f)), blink: [person(w, 'blink', 0)], walk: [0, 1, 2, 3].map(f => person(w, 'walk', f)), panic: [0, 1, 2, 3].map(f => person(w, 'panic', f)),
   held: [0, 1].map(f => person(w, 'held', f)), trick: [0, 1].map(f => person(w, 'trick', f))
 };
@@ -297,7 +299,7 @@ SPR.snuffer = [0, 1].map(snufferSprite);
 
 // 5x7 pixel font, one byte per column
 const FONT = (() => {
-  const d = { A:'7e1111117e', B:'7f49494936', C:'3e41414122', D:'7f4141221c', E:'7f49494941', F:'7f09090901', G:'3e4149497a', H:'7f0808087f', I:'00417f4100', J:'2040413f01', K:'7f08142241', L:'7f40404040', M:'7f020c027f', N:'7f0408107f', O:'3e4141413e', P:'7f09090906', Q:'3e4151215e', R:'7f09192946', S:'4649494931', T:'01017f0101', U:'3f4040403f', V:'1f2040201f', W:'3f4038403f', X:'6314081463', Y:'0708700807', Z:'6151494543', '!':'00005f0000', '.':'0060600000', ',':'0050300000', "'":'0005030000', '?':'0201510906', '&':'3649552250', '-':'0808080808', 0:'3e5149453e', 5:'2745454539', 6:'3c4a494930', 7:'0171090503', 8:'3649494936', 9:'064949291e', '/':'2010080402', '>':'0041221408', 1:'00427f4000', 2:'4261514946', 3:'2141454b31', 4:'1814127f10' };
+  const d = { A:'7e1111117e', B:'7f49494936', C:'3e41414122', D:'7f4141221c', E:'7f49494941', F:'7f09090901', G:'3e4149497a', H:'7f0808087f', I:'00417f4100', J:'2040413f01', K:'7f08142241', L:'7f40404040', M:'7f020c027f', N:'7f0408107f', O:'3e4141413e', P:'7f09090906', Q:'3e4151215e', R:'7f09192946', S:'4649494931', T:'01017f0101', U:'3f4040403f', V:'1f2040201f', W:'3f4038403f', X:'6314081463', Y:'0708700807', Z:'6151494543', '!':'00005f0000', '.':'0060600000', ',':'0050300000', "'":'0005030000', '?':'0201510906', '&':'3649552250', '-':'0808080808', 0:'3e5149453e', 5:'2745454539', 6:'3c4a494930', 7:'0171090503', 8:'3649494936', 9:'064949291e', '/':'2010080402', ':':'0000360000', '+':'08083e0808', '>':'0041221408', 1:'00427f4000', 2:'4261514946', 3:'2141454b31', 4:'1814127f10' };
   return Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.match(/../g).map(b => parseInt(b, 16))]));
 })();
 const textW = s => s.length * 6 - 1;
