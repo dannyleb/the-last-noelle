@@ -224,7 +224,7 @@ function guitar(g, x, y) { // white double-neck, gold hardware
 
 function person(who, pose, f) {
   const c = mk(60, 66), g = c.getContext('2d', { willReadFrequently: true }), nb = who === 'noelle', cx = 28, base = 62;
-  const swing = [0, 2, 0, -2][f % 4], walk = pose === 'walk', held = pose === 'held', bob = walk ? (f % 2 ? 0 : 1) : pose === 'idle' ? (f ? 1 : 0) : 0;
+  const swing = [0, 2, 0, -2][f % 4], walk = pose === 'walk' || pose === 'panic', held = pose === 'held' || pose === 'panic', bob = walk ? (f % 2 ? 0 : 1) : pose === 'idle' ? (f ? 1 : 0) : 0;
   const ty = base - 33 + bob, legW = nb ? 5 : 6;
   // legs
   [[-1, cx - 6 - (nb ? 0 : 1)], [1, cx + 1]].forEach(([side, lx]) => {
@@ -289,7 +289,7 @@ function snufferSprite(f) { // hooded figure with a long brass candle snuffer
 
 const SPR = { noelle: {}, ben: {}, pen: {}, arch: {}, snuffer: [] };
 for (const w of ['noelle', 'ben']) SPR[w] = {
-  idle: [0, 1].map(f => person(w, 'idle', f)), blink: [person(w, 'blink', 0)], walk: [0, 1, 2, 3].map(f => person(w, 'walk', f)),
+  idle: [0, 1].map(f => person(w, 'idle', f)), blink: [person(w, 'blink', 0)], walk: [0, 1, 2, 3].map(f => person(w, 'walk', f)), panic: [0, 1, 2, 3].map(f => person(w, 'panic', f)),
   held: [0, 1].map(f => person(w, 'held', f)), trick: [0, 1].map(f => person(w, 'trick', f))
 };
 for (const w of ['pen', 'arch']) SPR[w] = Object.fromEntries([['idle', 2], ['sit', 4], ['walk', 4], ['held', 2], ['sniff', 2], ['trick', 2]].map(([p, n]) => [p, Array.from({ length: n }, (_, f) => dog(w, p, f))]));
@@ -297,7 +297,7 @@ SPR.snuffer = [0, 1].map(snufferSprite);
 
 // 5x7 pixel font, one byte per column
 const FONT = (() => {
-  const d = { A:'7e1111117e', B:'7f49494936', C:'3e41414122', D:'7f4141221c', E:'7f49494941', F:'7f09090901', G:'3e4149497a', H:'7f0808087f', I:'00417f4100', J:'2040413f01', K:'7f08142241', L:'7f40404040', M:'7f020c027f', N:'7f0408107f', O:'3e4141413e', P:'7f09090906', Q:'3e4151215e', R:'7f09192946', S:'4649494931', T:'01017f0101', U:'3f4040403f', V:'1f2040201f', W:'3f4038403f', X:'6314081463', Y:'0708700807', Z:'6151494543', '!':'00005f0000', '.':'0060600000', ',':'0050300000', "'":'0005030000', '?':'0201510906', '&':'3649552250', '-':'0808080808', 1:'00427f4000', 2:'4261514946', 3:'2141454b31', 4:'1814127f10' };
+  const d = { A:'7e1111117e', B:'7f49494936', C:'3e41414122', D:'7f4141221c', E:'7f49494941', F:'7f09090901', G:'3e4149497a', H:'7f0808087f', I:'00417f4100', J:'2040413f01', K:'7f08142241', L:'7f40404040', M:'7f020c027f', N:'7f0408107f', O:'3e4141413e', P:'7f09090906', Q:'3e4151215e', R:'7f09192946', S:'4649494931', T:'01017f0101', U:'3f4040403f', V:'1f2040201f', W:'3f4038403f', X:'6314081463', Y:'0708700807', Z:'6151494543', '!':'00005f0000', '.':'0060600000', ',':'0050300000', "'":'0005030000', '?':'0201510906', '&':'3649552250', '-':'0808080808', 0:'3e5149453e', 5:'2745454539', 6:'3c4a494930', 7:'0171090503', 8:'3649494936', 9:'064949291e', '/':'2010080402', '>':'0041221408', 1:'00427f4000', 2:'4261514946', 3:'2141454b31', 4:'1814127f10' };
   return Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.match(/../g).map(b => parseInt(b, 16))]));
 })();
 const textW = s => s.length * 6 - 1;

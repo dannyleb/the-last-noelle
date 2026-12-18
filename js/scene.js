@@ -1,11 +1,13 @@
-// The backdrop: red eclipse, ruined tower, ivy wall, iron fence, dead leaves. Painted once per resize.
+// The backdrop, painted once per resize as three layers that scroll at different speeds:
+// sky (still), far (towers and treeline, half speed) and near (fence, ivy wall, graves, ground).
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const dith = (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] + .5) / 16;
 const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
-function paintScene(W, H, floor, small) {
-  const c = mk(W, H), g = c.getContext('2d', { willReadFrequently: true }), r = rng(1984), px = (col, x, y, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(x | 0, y | 0, w | 0, h | 0); };
+function paintScene(W, H, floor, small, WW) {
+  const MW = W + Math.round((WW - W) * .5), layers = [mk(W, H), mk(MW, H), mk(WW, H)], cx = layers.map(c => c.getContext('2d', { willReadFrequently: true }));
+  let g = cx[0]; const r = rng(1984), px = (col, x, y, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(x | 0, y | 0, w | 0, h | 0); };
   const lights = [];
   // sky, with the eclipse corona
   const sky = ['#08020a', '#12040c', '#22070f', '#3a0c12', '#581412', '#7c2212', '#a43a16'].map(hex);
@@ -24,9 +26,10 @@ function paintScene(W, H, floor, small) {
   }
   px('#fff4d0', mx + mr * .7 - 1, my - mr * .72 - 1, 3, 3); px('#ffdc9a', mx + mr * .7 - 3, my - mr * .72, 7, 1); px('#ffdc9a', mx + mr * .7, my - mr * .72 - 3, 1, 7);
   // far treeline
-  for (let x = 0; x < W; x++) { const h = 14 + Math.sin(x * .09) * 4 + Math.abs(((x * 7) % 11) - 5) * 1.6 + r() * 3; px('#180609', x, floor - 22 - h, 1, h + 24); }
+  g = cx[1];
+  for (let x = 0; x < MW; x++) { const h = 14 + Math.sin(x * .09) * 4 + Math.abs(((x * 7) % 11) - 5) * 1.6 + r() * 3; px('#180609', x, floor - 22 - h, 1, h + 24); }
 
-  const wallH = small ? 34 : 30, wy = floor - wallH, stone = ['#2a1416', '#3a1c1b', '#4a2721', '#5e3528', '#140809'];
+  const wallH = small ? 34 : 30, wy = floor - wallH, ivy = ['#3c1410', '#642014', '#8c3416', '#3a3414', '#a8541c'], stone = ['#2a1416', '#3a1c1b', '#4a2721', '#5e3528', '#140809'];
   const blocks = (x0, y0, w, h, bh, inside = () => true, light = 0) => {
     px(stone[4], x0, y0, 0, 0);
     for (let y = y0, row = 0; y < y0 + h; y += bh, row++) for (let x = x0 - (row % 2 ? 5 : 0) - r() * 4; x < x0 + w;) {
@@ -39,8 +42,9 @@ function paintScene(W, H, floor, small) {
       x += bw;
     }
   };
-  // tower
-  const tw = small ? 62 : 74, tx = Math.round(W * (small ? .68 : .74) - tw / 2), th = small ? floor * .5 : Math.min(floor * .5, 112), tyy = Math.round(floor - wallH - th + 14);
+  // towers
+  const tower = (tx) => {
+  const tw = small ? 62 : 74, th = small ? floor * .5 : Math.min(floor * .5, 112), tyy = Math.round(floor - wallH - th + 14);
   const win = [[tx + tw * .2 | 0, tyy + 17, 11, 20], [tx + tw * .6 | 0, tyy + 20, 15, 18]];
   blocks(tx, tyy, tw, floor - tyy, 6, (x, y) => {
     const t = (y - tyy); if (t < 9 && ((x - tx) % 14) > 8 ) return false; // battlements
@@ -50,18 +54,22 @@ function paintScene(W, H, floor, small) {
   }, .5);
   win.forEach(([x, y, w, h], i) => { for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { if (i === 0 && yy < w / 2 && Math.hypot(xx - w / 2 + .5, yy - w / 2) > w / 2) continue; px(i ? (dith(x + xx, y + yy) < .45 ? '#581412' : '#3a0c12') : '#070205', x + xx, y + yy); } px(stone[3], x - 2, y + h, w + 4, 2); px(stone[4], x - 2, y + h + 2, w + 4, 1); });
   // tower shading on the side away from the eclipse
-  for (let y = tyy; y < floor; y++) for (let x = tx + tw * .55 | 0; x < tx + tw; x++) { const a = (x - tx - tw * .5) / (tw * .62); if (dith(x, y) < a * .8 && g.getImageData(x, y, 1, 1).data[0] < 110 && y > tyy + 12) px('#12070a', x, y); }
+  for (let y = tyy; y < floor; y++) for (let x = tx + tw * .55 | 0; x < tx + tw; x++) { const a = (x - tx - tw * .5) / (tw * .62); const q = g.getImageData(x, y, 1, 1).data; if (q[3] && dith(x, y) < a * .8 && q[0] < 110 && y > tyy + 12) px('#12070a', x, y); }
+  for (let i = 0; i < 46; i++) { const x = tx + r() * tw * .7, y = floor - wallH - 22 + r() * 24; px(ivy[r() * 5 | 0], x, y, 2 + r() * 2, 2); }
+  return { x: win[0][0] + 5, y: win[0][1] + 9 };
+  };
+  const window = tower(Math.round(W * (small ? .68 : .74) - (small ? 31 : 37)));
+  for (let x = W * 1.45; x < MW - 40; x += W * .9) tower(Math.round(x));
+  g = cx[2]; W = WW; // everything from here on is the near layer, as wide as the world
   // iron fence, then the wall in front
-  for (let x = 2; x < W; x += 7) { if (x > tx - 2 && x < tx + tw + 2) continue; px('#0c0406', x, wy - 17, 2, 18); px('#0c0406', x - 1, wy - 18, 4, 1); px('#0c0406', x, wy - 20, 2, 2); px('#4a1a16', x, wy - 16, 1, 14); }
-  for (let x = 0; x < W; x++) if (x < tx || x >= tx + tw) { px('#0c0406', x, wy - 13, 1, 2); px('#0c0406', x, wy - 4, 1, 2); }
+  for (let x = 2; x < W; x += 7) { px('#0c0406', x, wy - 17, 2, 18); px('#0c0406', x - 1, wy - 18, 4, 1); px('#0c0406', x, wy - 20, 2, 2); px('#4a1a16', x, wy - 16, 1, 14); }
+  for (let x = 0; x < W; x++) { px('#0c0406', x, wy - 13, 1, 2); px('#0c0406', x, wy - 4, 1, 2); }
   blocks(0, wy, W, wallH, 7, undefined, .2);
   for (let x = 0; x < W; x += 12) { px(stone[2], x, wy - 2, 11, 3); px(stone[3], x, wy - 2, 11, 1); }
   // niches with candles that never go out
   const nn = Math.max(2, Math.round(W / 110)); for (let i = 0; i < nn; i++) { const x = Math.round((i + .5) * W / nn + (r() - .5) * 24), y = wy + 9; px('#070205', x - 5, y + 2, 11, 14); px('#070205', x - 4, y, 9, 2); px(stone[3], x - 7, y + 16, 15, 2); px('#d8c3a0', x - 1, y + 10, 3, 6); px('#a07a58', x + 1, y + 10, 1, 6); lights.push({ x, y: y + 10 }); }
   // ivy
-  const ivy = ['#3c1410', '#642014', '#8c3416', '#3a3414', '#a8541c'];
   for (let v = 0; v < W / 9; v++) { let x = r() * W, y = wy - 3; if (lights.some(l => Math.abs(l.x - x) < 11)) continue; const n = 8 + r() * wallH * 1.1; for (let i = 0; i < n; i++) { y += r() * 1.3; x += (r() - .5) * 2.4; if (y > floor - 3) break; px('#1c0a0a', x, y); if (r() < .75) { const k = ivy[r() * 5 | 0], a = x + (r() - .5) * 6; px(k, a, y, 2, 2); px(ivy[0], a + 1, y + 1); } } }
-  for (let i = 0; i < 46; i++) { const x = tx + r() * tw * .7, y = floor - wallH - 22 + r() * 24; px(ivy[r() * 5 | 0], x, y, 2 + r() * 2, 2); }
 
   // ground
   const gr = ['#1c0b0b', '#2a1110', '#3a1a14', '#4c2418'].map(hex), gi = g.createImageData(W, H - floor);
@@ -77,12 +85,12 @@ function paintScene(W, H, floor, small) {
   for (let i = 0; i < W * (H - floor) / 46; i++) { const y = floor + 2 + r() * (H - floor), x = r() * W, k = leaf[r() * 6 | 0]; px(k, x, y, 2, 1); if (r() < .6) px(k, x + 1, y + 1); if (r() < .3) px('#160707', x, y + 1); }
   for (let i = 0; i < W / 14; i++) { let x = r() * W, y = floor + 8 + r() * (H - floor - 10); for (let j = 0; j < 8 + r() * 8; j++) { px('#160808', x, y, 2, 1); px('#5a3424', x, y - 1); x += 1; if (r() < .3) y += r() < .5 ? 1 : -1; } }
   // bare tree
-  const trX = small ? 4 : Math.round(W * .045), tree = (x, y, a, l, w, n) => { for (let i = 0; i < l; i++) { x += Math.cos(a); y += Math.sin(a); a += (r() - .5) * .2; const q = Math.max(1, w * (1 - i / l * .45)); px('#0e0506', x - q / 2, y, q + 1, 1.5); if (q > 2) px('#5a2418', x + q / 2 - 1, y, 1, 1); } if (n) for (let k = 0; k < (n > 2 ? 3 : 2); k++) tree(x, y, a + (k - .7) * .65 + (r() - .5) * .4, l * (.55 + r() * .25), w * .52, n - 1); };
-  tree(trX, floor + 9, -1.48, floor * (small ? .3 : .38), small ? 9 : 11, 4);
+  const V = layers[0].width, trX = small ? 4 : Math.round(V * .045), tree = (x, y, a, l, w, n) => { for (let i = 0; i < l; i++) { x += Math.cos(a); y += Math.sin(a); a += (r() - .5) * .2; const q = Math.max(1, w * (1 - i / l * .45)); px('#0e0506', x - q / 2, y, q + 1, 1.5); if (q > 2) px('#5a2418', x + q / 2 - 1, y, 1, 1); } if (n) for (let k = 0; k < (n > 2 ? 3 : 2); k++) tree(x, y, a + (k - .7) * .65 + (r() - .5) * .4, l * (.55 + r() * .25), w * .52, n - 1); };
+  for (let x = trX, i = 0; x < W - 130; x += V * (.95 + r() * .4), i++) tree(x, floor + 9, i ? -1.75 + r() * .5 : -1.48, floor * (small ? .3 : .38) * (i ? .7 + r() * .3 : 1), small ? 9 : 11, 4);
   // headstones against the wall
-  const stones = small ? [.4, .9] : [.3, .52, .93];
-  stones.forEach((f, i) => { const x = Math.round(W * f), y = floor + 7 + i % 2 * 3, h = 19 - i * 2, w = 15; for (let yy = 0; yy < h; yy++) { const ins = yy < 4 ? [5, 3, 1, 1][yy] : 0; px('#0c0506', x + ins - 1, y - h + yy, w - ins * 2 + 2, 1); px('#54403c', x + ins, y - h + yy, w - ins * 2, 1); px('#80645a', x + ins, y - h + yy, 2, 1); px('#36262a', x + w - ins - 3, y - h + yy, 3, 1); } px('#2a1a1c', x + 6, y - h + 5, 2, 8); px('#2a1a1c', x + 4, y - h + 7, 6, 2); px('#0c0506', x - 2, y, w + 4, 1); });
-  return { canvas: c, lights, window: { x: win[0][0] + 5, y: win[0][1] + 9 } };
+  const stones = []; for (let v = 0; v * V < W - 150; v++) (small ? [.4, .9] : [.3, .52, .93]).forEach(f => stones.push(Math.round((v + f) * V + (v ? (r() - .5) * 40 : 0))));
+  stones.filter(x => x < W - 110).forEach((x, i) => { const y = floor + 7 + i % 2 * 3, h = 19 - i % 3 * 2, w = 15; for (let yy = 0; yy < h; yy++) { const ins = yy < 4 ? [5, 3, 1, 1][yy] : 0; px('#0c0506', x + ins - 1, y - h + yy, w - ins * 2 + 2, 1); px('#54403c', x + ins, y - h + yy, w - ins * 2, 1); px('#80645a', x + ins, y - h + yy, 2, 1); px('#36262a', x + w - ins - 3, y - h + yy, 3, 1); } px('#2a1a1c', x + 6, y - h + 5, 2, 8); px('#2a1a1c', x + 4, y - h + 7, 6, 2); px('#0c0506', x - 2, y, w + 4, 1); });
+  return { sky: layers[0], far: layers[1], near: layers[2], lights: lights.filter(l => l.x < W - 90 || l.x > W - 22), window, gate: { x: W - 54, y: floor } };
 }
 
 // Title lettering: blade-shaped polygons on a 20x28 grid, so it stays crisp pixels at any size.
