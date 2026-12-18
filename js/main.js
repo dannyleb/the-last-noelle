@@ -28,7 +28,7 @@
     const dpr = window.devicePixelRatio || 1, dw = Math.round(innerWidth * dpr), dh = Math.round(innerHeight * dpr); if (!dw || !dh) return;
     const keep = W ? cast.map(a => [a.x / W, (a.y - floor) / (H - floor)]) : null;
     const oldW = W, oldH = H, oldF = floor;
-    scale = Math.max(1, Math.floor(Math.min(dw / 190, dh / 230))); W = Math.ceil(dw / scale); H = Math.ceil(dh / scale); small = W < 340;
+    scale = Math.max(1, Math.floor(Math.min(dw / 190, dh / 230))); W = Math.ceil(dw / scale); H = Math.ceil(dh / scale); small = W < 340 && H > W * 1.55; // tall phone layout
     if (W === oldW && H === oldH) return;
     cv.width = W; cv.height = H; g.imageSmoothingEnabled = false;
     floor = Math.round(H * (small ? .5 : .56)); scene = paintScene(W, H, floor, small); title = makeTitle(W, small); dark = mk(W, H); dg = dark.getContext('2d');
@@ -151,7 +151,7 @@
     drawTitle(); cast.forEach(bubble);
     if (!moved || t < 9 || hintT < 2) cast.forEach(a => { if (a.sayT <= 0) text(g, a.name, Math.round(clamp(a.x - textW(a.name) / 2, 2, W - 34)), Math.min(H - 9, Math.round(a.y + 4)), a.kind === 'dog' ? '#e0a068' : '#f4ead8'); });
     let msg = pulse ? ['Every candle is lit.', 'You made it to dawn.'] : blackout ? ['Too dark.'] : !moved ? ['Drag someone', 'to move them'] : hintT > 2.5 && hintT < 7.5 ? ['Tap them for a trick.', 'Keep the candles lit.'] : foe.on && foe.fade > .9 && !foe.leaving && !foe.seen ? ['Drag someone at him!'] : [];
-    if (!small && msg.length > 1) msg = [msg.join(' ')];
+    if (W >= 340 && msg.length > 1) msg = [msg.join(' ')];
     const my = H - 8 - msg.length * 10; msg.forEach((m, i) => text(g, m, Math.round((W - textW(m)) / 2), my + i * 10, '#ffb45a'));
   }
   function drawTitle() {
