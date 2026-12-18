@@ -72,8 +72,8 @@
   const drop = e => { pans.delete(e.pointerId); const d = drags.get(e.pointerId); if (!d) return; drags.delete(e.pointerId); d.a.held = false; d.a.rest = 0; cv.style.cursor = 'grab'; if (d.far) { puff(d.a.x, d.a.y, 5, ['#8c3a18', '#6a2414'], 16, 8); Sound.play('drop', pan(d.a.x), .04, d.a.kind === 'dog' ? 1.3 : 1); } else if (e.type === 'pointerup') trick(d.a); };
   cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop); cv.addEventListener('contextmenu', e => e.preventDefault());
   const dirs = { arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0], arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1] };
-  cv.addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(); cv.classList.add('kb');
+  addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('button')) return; if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(); cv.classList.add('kb');
     if ('1234'.includes(k)) { selected = cast[k - 1]; say(selected, selected.name); } else if (dirs[k]) { selected = selected || noelle; keys.add(k); moved = true; } else if (k === ' ' || k === 'enter') { if (!e.repeat) trick(selected = selected || noelle); } else return; e.preventDefault();
   });
   cv.addEventListener('blur', () => cv.classList.remove('kb'));
