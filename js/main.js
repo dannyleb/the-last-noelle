@@ -4,8 +4,8 @@
   const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   const actor = (id, name, kind, fx, fy, owner) => ({ id, name, kind, fx, fy, owner, x: 0, y: 0, face: 1, mode: 'idle', at: 0, trick: 0, held: false, walking: 0, say: '', sayT: 0, rest: 0, sniff: 0 });
-  const noelle = actor('noelle', 'Noelle', 'human', .36, .42), ben = actor('ben', 'Ben', 'human', .66, .5);
-  const pen = actor('pen', 'Pen', 'dog', .2, .7, noelle), arch = actor('arch', 'Arch', 'dog', .82, .78, ben);
+  const noelle = actor('noelle', 'Noelle', 'human', .36, .24), ben = actor('ben', 'Ben', 'human', .66, .3);
+  const pen = actor('pen', 'Pen', 'dog', .2, .34, noelle), arch = actor('arch', 'Arch', 'dog', .82, .38, ben);
   const cast = [noelle, ben, pen, arch]; ben.face = -1; arch.face = -1;
   const foe = { on: false, x: 0, y: 0, face: 1, wait: 14, target: null, work: 0, time: 0, fade: 0, leaving: false, seen: false, count: 0, stun: 0, charm: 0, kind: 'foe', say: '', sayT: 0 };
   // Tap tricks that matter: Noelle's riff freezes him, Ben's wig makes him forget what he came for.
@@ -41,7 +41,7 @@
   }
   function toStart() { for (const d of drags.values()) d.a.held = false; drags.clear(); cast.forEach(a => { a.x = a.fx * W; a.y = floor + a.fy * (H - floor); a.follow = a.trick = 0; bound(a); }); cam = 0; leader = noelle; foe.on = false; foe.wait = 12; power.riff = power.wig = power.worn = 0; power.ring = -1; }
   const pan = x => ((x - cam) / W * 2 - 1) * .7;
-  const bound = a => { a.x = clamp(a.x, 14, WW - 14); a.y = clamp(a.y, floor + 8, H - 5); };
+  const bound = a => { a.x = clamp(a.x, 14, WW - 14); a.y = clamp(a.y, floor + 8, H - 15); };
   const say = (a, s, d = 1.6) => { a.say = s; a.sayT = d; };
   const puff = (x, y, n, cols, sp = 22, up = 18) => { for (let i = 0; i < n; i++) bits.push({ x, y, vx: rnd(-sp, sp), vy: rnd(-up - sp, -up + sp * .3), life: rnd(.4, 1.1), c: cols[Math.random() * cols.length | 0], s: Math.random() < .4 ? 2 : 1, g: 20 }); };
   const heart = a => bits.push({ x: a.x + rnd(-5, 5), y: a.y - (a.kind === 'dog' ? 32 : 54), vx: 0, vy: -12, life: 1.4, heart: 1, g: 0 });
@@ -73,7 +73,8 @@
     if (Splash.active) { Splash.tap(p.x - Math.round(cam), p.y); return; }
     const b = pickButton(p); if (b) { if (!b.a.held) trick(b.a); else { b.a.held = false; trick(b.a); b.a.held = true; } return; } const a = pick(p);
     if (a) { cv.setPointerCapture(e.pointerId); drags.set(e.pointerId, { a, ox: a.x - p.x, oy: a.y - p.y, sx: e.clientX, sy: e.clientY, x: a.x - cam, y: a.y, far: false }); a.held = true; a.trick = 0; selected = null; }
-    else { const c = pickCandle(p); if (c) c.lit ? snuff(c) : light(c); else { cv.setPointerCapture(e.pointerId); pans.set(e.pointerId, { x: e.clientX, cam }); } } // empty ground: drag to look around
+    else { const c = pickCandle(p); if (c && !c.lit) { if (cast.some(q => Math.hypot(q.x - c.x, q.y - c.y) < 48)) light(c); else busy(leader, 'Too far'); } else if (!c) { // a tap lights a candle only when someone is close enough to reach it
+      cv.setPointerCapture(e.pointerId); pans.set(e.pointerId, { x: e.clientX, cam }); } } // empty ground: drag to look around
   });
   cv.addEventListener('pointermove', e => {
     const d = drags.get(e.pointerId), p = at(e), q = pans.get(e.pointerId); if (Splash.active) { cv.style.cursor = Splash.hot(p.x - Math.round(cam), p.y) ? 'pointer' : 'default'; return; } if (q) { cam = clamp(q.cam - (e.clientX - q.x) * W / innerWidth, 0, WW - W); return; }
@@ -87,7 +88,8 @@
   addEventListener('keydown', e => {
     if (e.target.closest && e.target.closest('button')) return; if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(); cv.classList.add('kb');
     if (Splash.active) { if (!e.repeat && Splash.key(k)) e.preventDefault(); return; }
-    if ('1234'.includes(k)) { selected = cast[k - 1]; say(selected, selected.name); } else if (dirs[k]) { selected = selected || noelle; keys.add(k); moved = true; } else if (k === ' ' || k === 'enter') { if (!e.repeat) trick(selected = selected || noelle); } else return; e.preventDefault();
+    if (blackout || won) { if (dirs[k]) keys.add(k); return; }
+    if (k && '1234'.includes(k)) { selected = cast[k - 1]; say(selected, selected.name); } else if (dirs[k]) { selected = selected || noelle; keys.add(k); moved = true; } else if (k === ' ' || k === 'enter') { if (!e.repeat) trick(selected = selected || noelle); } else return; e.preventDefault();
   });
   cv.addEventListener('blur', () => cv.classList.remove('kb'));
   addEventListener('keyup', e => keys.delete(e.key.toLowerCase())); addEventListener('blur', () => keys.clear());
@@ -99,7 +101,7 @@
     if (blackout || won) { if (won && (won -= dt) <= 0) { won = 0; night++; gate.open = false; candles = []; placeCandles(); toStart(); } for (const a of cast) a.walking = 0; moveBits(dt); return; }
     for (const d of drags.values()) if (d.far) { // they run to your finger, and the world scrolls when you reach the edge of the screen
       const a = d.a, px = a.x, zone = W * .28, push = d.x < zone ? d.x / zone - 1 : d.x > W - zone ? 1 - (W - d.x) / zone : 0; cam = clamp(cam + clamp(push, -1, 1) * 135 * dt, 0, WW - W);
-      const dx = d.x + cam - a.x, dy = d.y - a.y, dist = Math.hypot(dx, dy), m = Math.min(dist * Math.min(1, dt * 16), (a.kind === 'dog' ? 230 : 170) * dt); if (dist > .5) { a.x += dx / dist * m; a.y += dy / dist * m; } bound(a); if (m > 18 * dt) a.walking = .12; if (Math.abs(a.x - px) > .4) a.face = Math.sign(a.x - px); if (a.kind === 'human') leader = a;
+      const dx = d.x + cam - a.x, dy = d.y - a.y, dist = Math.hypot(dx, dy), m = Math.min(dist * Math.min(1, dt * 16), (a.kind === 'dog' ? 230 : 170) * dt); if (dist > .5) { a.x += dx / dist * m; a.y += dy / dist * m; } bound(a); if (m > 18 * dt) a.walking = .12; if (Math.abs(a.x - px) > .4) a.face = Math.sign(a.x - px); if (a === ben && a.walking) a.trick = 0; if (a.kind === 'human') leader = a;
     }
     foe.sayT -= dt; for (const k of ['riff', 'wig', 'worn']) power[k] = Math.max(0, power[k] - dt);
     if (power.ring >= 0) { power.ring += dt * 320; if (foe.on && !foe.leaving && !foe.stun && foe.fade > .5 && Math.hypot(foe.x - noelle.x, foe.y - noelle.y) < Math.min(power.ring, RIFF.reach)) { foe.stun = RIFF.hold; foe.target = null; puff(foe.x, foe.y - 50, 12, ['#ffb45a', '#ffe8a8'], 30, 10); Sound.play('stun', pan(foe.x)); } if (power.ring > RIFF.reach) power.ring = -1; }
@@ -109,7 +111,7 @@
       if (a === selected && keys.size) { let x = 0, y = 0; keys.forEach(k => { x += dirs[k][0]; y += dirs[k][1]; }); if (x || y) { go(a, a.x + x * 9, a.y + y * 9, 110, dt); bound(a); a.walking = .1; a.rest = 0; a.trick = 0; if (a.kind === 'human') leader = a; } cam += (clamp(a.x - W / 2, 0, WW - W) - cam) * Math.min(1, dt * 5); }
       else if (a.kind === 'human' && a !== leader && !a.held && !a.trick) { const tx = clamp(leader.x - leader.face * 26, 16, WW - 16), ty = leader.y + 5, d = Math.hypot(tx - a.x, ty - a.y); if (d > clamp(W * .5, 95, 170)) a.follow = true; if (a.follow) { go(a, tx, ty, clamp(d * 1.5, 60, 150), dt); bound(a); a.walking = .1; if (d < 5) a.follow = false; } } // nobody gets left behind
       else if (a.kind === 'dog' && !a.held && !a.trick) { // trot after your person, otherwise sit, sniff, wag
-        const o = a.owner, side = a === pen ? -1 : 1, tx = clamp(o.x + side * 27, 16, WW - 16), ty = clamp(o.y + (a === pen ? 7 : 11), floor + 9, H - 5), d = Math.hypot(tx - a.x, ty - a.y);
+        const o = a.owner, side = a === pen ? -1 : 1, tx = clamp(o.x + side * 27, 16, WW - 16), ty = clamp(o.y + (a === pen ? 7 : 11), floor + 9, H - 15), d = Math.hypot(tx - a.x, ty - a.y);
         if (d > 34) a.follow = true; if (a.follow) { go(a, tx, ty, clamp(d * 2, 46, 210), dt); a.walking = .1; a.rest = 0; if (d < 4) { a.follow = false; a.face = -side; } }
         else if (a.rest > 5 && Math.random() < dt * .2) { a.sniff = 1.6; a.rest = 1; } a.sniff = Math.max(0, a.sniff - dt);
         if (foe.on && foe.fade > .6 && Math.hypot(foe.x - a.x, foe.y - a.y) < 110 && !a.follow) { a.face = Math.sign(foe.x - a.x) || 1; if (Math.random() < dt * .5) { say(a, a === pen ? 'Grrr' : 'Arf!', 1); Sound.play(a === pen ? 'growl' : 'yip', pan(a.x), .5); } }
@@ -234,7 +236,7 @@
   btn.addEventListener('click', () => { Sound.toggle(); show(); });
   document.addEventListener('visibilitychange', () => Sound.hide(document.hidden));
 
-  addEventListener('resize', resize); resize();
+  let settle; addEventListener('resize', () => { clearTimeout(settle); settle = setTimeout(resize, 120); }); resize(); // repainting the world is slow, so wait until the window settles
   let fadeIn = 1.8; if (!Splash.active) Sound.scene('game'); Sound.early();
   function loop(ms) { const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; if (Splash.active) { Splash.update(dt); Splash.render(g); } else { update(dt); render(); if (fadeIn > 0) { fadeIn -= dt; g.globalAlpha = clamp(Math.ceil(fadeIn / 1.8 * 8) / 8, 0, 1); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; } } requestAnimationFrame(loop); }
   window.__game = { cast, foe, power, get candles() { return candles; }, get state() { return { cam, WW, night, need, won, blackout, caught, open: gate.open, gx: gate.x }; }, get size() { return { W, H, floor, scale }; } }; // handy in the console

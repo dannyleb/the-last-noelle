@@ -9,7 +9,7 @@ A 16-bit, 80s slasher inspired scene that runs in the browser. Noelle, Ben and t
 It opens on an old TV. Tap the knob until you reach channel 3, then push the tape into the VCR. Add `#skip` to the address to go straight to the game.
 
 - **Drag** Noelle, Ben, Pen or Arch with a finger or mouse. Pull toward the edge of the screen to scroll. The others follow.
-- **Light candles** by walking into them or tapping them. Enough burning at once opens the gate at the far right.
+- **Light candles** by walking into them, or tapping one that's within reach. Enough burning at once opens the gate at the far right.
 - **Run from the reaper.** If he touches Noelle or Ben, it's back to the start. Lit candles slow him down because he stops to snuff them.
 - **Drag a dog** into him to scare him off.
 - **Get through the gate** to survive the night. He's faster every night.
