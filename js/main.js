@@ -9,7 +9,7 @@
   const cast = [noelle, ben, pen, arch]; ben.face = -1; arch.face = -1;
   const foe = { on: false, x: 0, y: 0, face: 1, wait: 14, target: null, work: 0, time: 0, fade: 0, leaving: false, seen: false, count: 0, stun: 0, charm: 0, kind: 'foe', say: '', sayT: 0 };
   // Tap tricks that matter: Noelle's riff freezes him, Ben's wig makes him forget what he came for.
-  const RIFF = { wait: 11, hold: 3.2, reach: 150 }, WIG = { wait: 15, hold: 6, reach: 80 }, power = { riff: 0, wig: 0, worn: 0, ring: -1 };
+  const RIFF = { wait: 7, hold: 3.2, reach: 150 }, WIG = { wait: 9, hold: 6, reach: 80 }, power = { riff: 0, wig: 0, worn: 0, ring: -1, hit: 0 }, HIT = { wait: 2.5, hold: 1.6, push: 34 };
   let leader = noelle;
   let candles = [], bits = [], selected = null;
   const drags = new Map(), keys = new Set();
@@ -39,7 +39,7 @@
     if (W === oldW) candles.forEach(c => c.y = Math.round(floor + (c.y - oldF) * (H - floor) / (oldH - oldF))); else placeCandles(); // keep candles put when only the height changes
     foe.on = false; foe.fade = 0; cam = clamp(leader.x - W / 2, 0, WW - W); Splash.resize(W, H, scene);
   }
-  function toStart() { for (const d of drags.values()) d.a.held = false; drags.clear(); cast.forEach(a => { a.x = a.fx * W; a.y = floor + a.fy * (H - floor); a.follow = a.trick = 0; bound(a); }); cam = 0; leader = noelle; foe.on = false; foe.wait = 12; power.riff = power.wig = power.worn = 0; power.ring = -1; }
+  function toStart() { for (const d of drags.values()) d.a.held = false; drags.clear(); cast.forEach(a => { a.x = a.fx * W; a.y = floor + a.fy * (H - floor); a.follow = a.trick = 0; bound(a); }); cam = 0; leader = noelle; foe.on = false; foe.wait = 12; power.riff = power.wig = power.worn = power.hit = 0; power.ring = -1; }
   const pan = x => ((x - cam) / W * 2 - 1) * .7;
   const bound = a => { a.x = clamp(a.x, 14, WW - 14); a.y = clamp(a.y, floor + 8, H - 15); };
   const say = (a, s, d = 1.6) => { a.say = s; a.sayT = d; };
@@ -103,7 +103,7 @@
       const a = d.a, px = a.x, zone = W * .28, push = d.x < zone ? d.x / zone - 1 : d.x > W - zone ? 1 - (W - d.x) / zone : 0; cam = clamp(cam + clamp(push, -1, 1) * 135 * dt, 0, WW - W);
       const dx = d.x + cam - a.x, dy = d.y - a.y, dist = Math.hypot(dx, dy), m = Math.min(dist * Math.min(1, dt * 16), (a.kind === 'dog' ? 230 : 170) * dt); if (dist > .5) { a.x += dx / dist * m; a.y += dy / dist * m; } bound(a); if (m > 18 * dt) a.walking = .12; if (Math.abs(a.x - px) > .4) a.face = Math.sign(a.x - px); if (a === ben && a.walking) a.trick = 0; if (a.kind === 'human') leader = a;
     }
-    foe.sayT -= dt; for (const k of ['riff', 'wig', 'worn']) power[k] = Math.max(0, power[k] - dt);
+    foe.sayT -= dt; for (const k of ['riff', 'wig', 'worn', 'hit']) power[k] = Math.max(0, power[k] - dt);
     if (power.ring >= 0) { power.ring += dt * 320; if (foe.on && !foe.leaving && !foe.stun && foe.fade > .5 && Math.hypot(foe.x - noelle.x, foe.y - noelle.y) < Math.min(power.ring, RIFF.reach)) { foe.stun = RIFF.hold; foe.target = null; puff(foe.x, foe.y - 50, 12, ['#ffb45a', '#ffe8a8'], 30, 10); Sound.play('stun', pan(foe.x)); } if (power.ring > RIFF.reach) power.ring = -1; }
     for (const a of cast) {
       a.sayT -= dt; a.trick = Math.max(0, a.trick - dt); a.walking = Math.max(0, a.walking - dt); a.rest += dt;
@@ -139,7 +139,10 @@
     foe.fade = clamp(foe.fade + (foe.leaving ? -dt : dt) * .9, 0, 1); if (foe.leaving) { if (!foe.fade) { foe.on = false; foe.wait = rnd(8, 14); } return; }
     if (foe.fade < .9) return;
     const shoo = () => { for (const a of [pen, arch]) if ((a.held || a === selected) && Math.hypot(a.x - foe.x, a.y - foe.y) < 26) { puff(foe.x, foe.y - 30, 34, ['#5c181a', '#3a0e12', '#22080c', '#ff5a20'], 46, 20); foe.on = false; foe.wait = rnd(12, 18); foe.seen = true; Sound.play('poof', pan(foe.x)); Sound.play(a === pen ? 'woof' : 'yip', pan(a.x), .15); say(a.owner, 'Good dog!', 1.8); return true; } };
+    // drag Noelle or Ben into him and they swing: he's knocked back and dazed for a moment
+    const whack = () => { if (power.hit > 0) return false; for (const a of [noelle, ben]) if ((a.held || a === selected) && Math.hypot(a.x - foe.x, (a.y - foe.y) * 1.3) < 27) { const d = Math.sign(foe.x - a.x) || 1; foe.x = clamp(foe.x + d * HIT.push, 14, WW - 14); foe.stun = HIT.hold; foe.target = null; foe.work = 0; power.hit = HIT.wait; a.trick = .35; a.face = d; puff(foe.x - d * 12, foe.y - 40, 16, ['#ffe8a8', '#ffb45a', '#ece0c4'], 34, 14); Sound.play('whack', pan(foe.x)); say(a, a === noelle ? ['Back off!', 'Encore!', 'Take that!'][foe.count % 3] : ['Not today!', 'Beat it!', 'Nope!'][foe.count % 3], 1); return true; } return false; };
     if (foe.stun) { foe.stun = Math.max(0, foe.stun - dt); shoo(); return; }
+    if (whack()) return;
     if (power.worn > 0 && Math.hypot(ben.x - foe.x, ben.y - foe.y) < WIG.reach) { // smitten: he just stands there
       if (!foe.charm) { foe.charm = 1; say(foe, ['Hello...', 'Who is she?', 'Wow'][foe.count % 3], 2); Sound.play('charm', pan(foe.x)); } foe.face = Math.sign(ben.x - foe.x) || 1; foe.target = null; foe.work = 0; if (Math.random() < dt * 2.5) bits.push({ x: foe.x + rnd(-8, 8), y: foe.y - 70, vx: 0, vy: -12, life: 1.4, heart: 1, g: 0 }); shoo(); return;
     } foe.charm = 0;
@@ -207,7 +210,7 @@
     if (!moved || hintT < 1.5) cast.forEach(a => { if (a.sayT <= 0) text(g, a.name, Math.round(a.x - cam - textW(a.name) / 2), Math.min(H - 9, Math.round(a.y + 4)), a.kind === 'dog' ? '#e0a068' : '#f4ead8'); });
     if (moved && !blackout && !won) drawButtons();
     const count = candles.filter(c => c.lit).length;
-    let msg = won ? ['You made it out.', 'Night ' + (night + 1) + ' is next.'] : blackout ? [caught ? 'He got you.' : 'Too dark.'] : !moved ? ['Drag someone', 'to move them'] : foe.on && foe.fade > .5 && !foe.leaving && foe.time > 25 && foe.count < 3 ? foe.count === 1 ? ['Run!', 'Or drag a dog at him.'] : ['Guitar stuns him.', 'Wig charms him.'] : gate.open && t - gate.t < 6 ? ['The gate is open!', 'Run right.'] : hintT > 2 && hintT < 7 ? ['Walk into candles', 'to light them.'] : hintT > 7 && hintT < 12 && !gate.open ? ['Light ' + need + ' to open', 'the gate.'] : [];
+    let msg = won ? ['You made it out.', 'Night ' + (night + 1) + ' is next.'] : blackout ? [caught ? 'He got you.' : 'Too dark.'] : !moved ? ['Drag someone', 'to move them'] : foe.on && foe.fade > .5 && !foe.leaving && foe.time > 25 && foe.count < 4 ? foe.count === 1 ? ['Run! Or drag', 'someone into him.'] : foe.count === 2 ? ['Guitar stuns him.', 'Wig charms him.'] : ['Dogs scare him off.', 'People knock him back.'] : gate.open && t - gate.t < 6 ? ['The gate is open!', 'Run right.'] : hintT > 2 && hintT < 7 ? ['Walk into candles', 'to light them.'] : hintT > 7 && hintT < 12 && !gate.open ? ['Light ' + need + ' to open', 'the gate.'] : [];
     if (W >= 340 && msg.length > 1) msg = [msg.join(' ')];
     const my = H - 22 - msg.length * 10; msg.forEach((m, i) => text(g, m, Math.round((W - textW(m)) / 2), my + i * 10, '#ffb45a'));
     if (moved && !blackout && !won) text(g, gate.open ? (t % 1 < .7 || calm ? 'Gate open >>' : 'Gate open') : 'Night ' + night + '  Candles ' + count + '/' + need, 6, H - 12, gate.open ? '#ffb45a' : '#e0a068');
