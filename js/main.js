@@ -133,7 +133,7 @@
     if (!foe.on) {
       foe.wait -= dt; if (foe.wait > 0 || !moved) return;
       let s = Math.random() < .75 ? -1 : 1, x = s < 0 ? cam - 14 : cam + W + 14; if (x < 10 || x > WW - 10) { s = -s; x = s < 0 ? cam - 14 : cam + W + 14; }
-      Object.assign(foe, { on: true, leaving: false, fade: 0, time: 32, stun: 0, charm: 0, count: foe.count + 1, target: null, work: 0, x, y: clamp(leader.y, floor + 16, H - 20), face: -s }); if (!calm) flash = .7; Sound.play('thunder'); Sound.play('arrive', pan(foe.x)); return;
+      Object.assign(foe, { on: true, leaving: false, fade: 0, time: 32, stun: 0, charm: 0, count: foe.count + 1, target: null, work: 0, x, y: clamp(leader.y, floor + 16, H - 20), face: -s }); if (!calm) flash = .7; Sound.play('thunder'); Sound.play('rev', pan(foe.x)); return;
     }
     foe.time -= dt; if (foe.time < 0) foe.leaving = true;
     foe.fade = clamp(foe.fade + (foe.leaving ? -dt : dt) * .9, 0, 1); if (foe.leaving) { if (!foe.fade) { foe.on = false; foe.wait = rnd(8, 14); } return; }
@@ -147,9 +147,9 @@
     if (foe.target && !foe.target.lit) { foe.target = null; foe.work = 0; }
     if (!foe.target && far > 30) foe.target = candles.find(c => c.lit && Math.hypot(c.x - foe.x, (c.y - foe.y) * 1.4) < 38) || null;
     const v = foe.x < cam - 40 || foe.x > cam + W + 40 ? 105 : Math.min(72, 30 + night * 7);
-    if (foe.target) { const c = foe.target, sd = foe.x < c.x ? -1 : 1, tx = c.x + sd * 25; if (Math.hypot(tx - foe.x, c.y + 1 - foe.y) > 1.5) go(foe, tx, c.y + 1, v, dt); else { foe.face = -sd; foe.work += dt; if (foe.work > .8) { snuff(c); foe.target = null; foe.work = 0; } } }
+    if (foe.target) { const c = foe.target, sd = foe.x < c.x ? -1 : 1, tx = c.x + sd * 25; if (Math.hypot(tx - foe.x, c.y + 1 - foe.y) > 1.5) go(foe, tx, c.y + 1, v, dt); else { foe.face = -sd; foe.work += dt; Sound.play('rev', pan(foe.x), 1.5, 1.3); if (foe.work > .8) { snuff(c); foe.target = null; foe.work = 0; } } }
     else { foe.work = 0; go(foe, prey.x, prey.y + 1, v, dt); }
-    if (far < 130 && (beatT -= dt) < 0) { beatT = .45 + far / 130 * .7; Sound.play('beat'); }
+    if (far < 160) Sound.play('idle', pan(foe.x), .5); if (far < 130 && (beatT -= dt) < 0) { beatT = .45 + far / 130 * .7; Sound.play('beat'); }
     if (far < 70 && prey.sayT <= 0 && Math.random() < dt * 1.2) { say(prey, ['Run!', 'Nope nope nope', 'Behind us!'][Math.random() * 3 | 0], 1.2); Sound.play('talk', pan(prey.x), .3, prey === noelle ? 1.25 : .8); }
     if (shoo()) return;
     if (Math.abs(prey.x - foe.x) < 13 && Math.abs(prey.y - foe.y) < 11) { caught = true; blackout = 2.6; foe.on = false; for (const d of drags.values()) d.a.held = false; drags.clear(); Sound.play('dark'); }
@@ -189,7 +189,7 @@
     g.drawImage(scene.near, cx, 0, W, H, 0, 0, W, H); g.save(); g.translate(-cx, 0); drawGate();
     scene.lights.forEach((l, i) => seen(l.x) && flame(l.x, l.y, i * 3, 0));
     const items = [...candles.filter(c => seen(c.x)).map(c => ({ y: c.y, d: () => drawCandle(c) })), ...cast.map(a => ({ y: a.y + (a.held ? .5 : 0), d: () => drawActor(a) }))];
-    if (foe.on) items.push({ y: foe.y, d: () => { shadow(foe.x, foe.y, 14); g.globalAlpha = Math.ceil(foe.fade * 4) / 4; draw(SPR.snuffer[foe.stun ? 0 : Math.floor(t * 3) % 2], foe.x + (foe.stun && !calm ? Math.floor(t * 20) % 2 * 2 - 1 : 0), foe.y + (foe.work ? Math.sin(Math.min(1, foe.work) * 3.1) * 2 : 0), 26, 76, foe.face < 0); g.globalAlpha = 1; if (foe.stun) for (let i = 0; i < 4; i++) { const q = t * 4 + i * 1.57; g.fillStyle = i % 2 ? '#ffb45a' : '#ffe8a8'; g.fillRect(Math.round(foe.x + Math.cos(q) * 15), Math.round(foe.y - 72 + Math.sin(q) * 4), 3, 1); g.fillRect(Math.round(foe.x + Math.cos(q) * 15) + 1, Math.round(foe.y - 73 + Math.sin(q) * 4), 1, 3); } } });
+    if (foe.on) items.push({ y: foe.y, d: () => { shadow(foe.x, foe.y, 14); g.globalAlpha = Math.ceil(foe.fade * 4) / 4; draw(SPR.snuffer[foe.stun ? 0 : Math.floor(t * 3) % 2], foe.x + (foe.stun && !calm ? Math.floor(t * 20) % 2 * 2 - 1 : 0), foe.y + (foe.work ? Math.sin(Math.min(1, foe.work) * 3.1) * 2 : 0), 22, 80, foe.face < 0); g.globalAlpha = 1; if (foe.stun) for (let i = 0; i < 4; i++) { const q = t * 4 + i * 1.57; g.fillStyle = i % 2 ? '#ffb45a' : '#ffe8a8'; g.fillRect(Math.round(foe.x + Math.cos(q) * 15), Math.round(foe.y - 72 + Math.sin(q) * 4), 3, 1); g.fillRect(Math.round(foe.x + Math.cos(q) * 15) + 1, Math.round(foe.y - 73 + Math.sin(q) * 4), 1, 3); } } });
     items.sort((a, b) => a.y - b.y).forEach(i => i.d()); g.restore();
     // darkness, with holes burned in it by every flame
     dg.globalCompositeOperation = 'source-over'; dg.clearRect(0, 0, W, H); dg.fillStyle = `rgba(10,2,8,${blackout ? .97 : won ? .3 : .66})`; dg.fillRect(0, floor - (small ? 34 : 30), W, H); if (blackout) dg.fillRect(0, 0, W, floor - (small ? 34 : 30)); else { dg.fillStyle = 'rgba(10,2,8,.22)'; dg.fillRect(0, 0, W, floor - (small ? 34 : 30)); }

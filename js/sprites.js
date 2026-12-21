@@ -276,16 +276,32 @@ function dog(who, pose, f) {
   return outline(c);
 }
 
-function snufferSprite(f) { // hooded figure with a long brass candle snuffer
-  const c = mk(60, 80), g = c.getContext('2d', { willReadFrequently: true }), cx = 26, base = 76;
-  const A = '#3a0e12', B = '#5c181a', C = '#22080c', K = '#0a0406';
-  for (let y = 0; y < 50; y++) { const w = 7 + Math.floor(y / 6) + (y > 44 ? (y + f) % 2 : 0); R(g, A, cx - w, base - 50 + y, w * 2, 1); R(g, B, cx - w, base - 50 + y, 2 + (y >> 4), 1); R(g, C, cx + w - 4, base - 50 + y, 4, 1); if (y > 14) R(g, C, cx - 1 + (f ? 1 : 0), base - 50 + y, 2, 1); }
-  [[3, 4], [5, 7], [7, 9], [8, 10], [9, 10], [9, 10], [10, 11], [10, 11], [10, 11], [10, 11], [10, 11], [10, 11], [9, 11], [9, 10], [9, 9], [8, 9]].forEach(([l, r], i) => { R(g, A, cx - l, base - 67 + i, l + r, 1); R(g, B, cx - l, base - 67 + i, 2, 1); });
-  R(g, K, cx - 4, base - 62, 12, 11); R(g, K, cx - 3, base - 63, 10, 13);
-  R(g, '#ff5a20', cx - 1, base - 58, 2, 2); R(g, '#ff5a20', cx + 5, base - 58, 2, 2);
-  R(g, A, cx + 8, base - 42, 8, 6); R(g, C, cx + 8, base - 37, 8, 2); R(g, '#b8a088', cx + 15, base - 42, 4, 5); // arm, hand
-  R(g, '#8a5a20', cx + 16, base - 64, 2, 62); R(g, 'Y', cx + 16, base - 64, 1, 62);
-  R(g, '#8a5a20', cx + 16, base - 65, 10, 2); R(g, 'Y', cx + 23, base - 63, 4, 2); R(g, 'Y', cx + 22, base - 61, 6, 2); R(g, '#8a5a20', cx + 21, base - 59, 8, 2);
+function snufferSprite(f) { // Wick: a big man in a work shirt with a chainsaw, whose head is a melting candle
+  const c = mk(60, 84), g = c.getContext('2d'), cx = 22, base = 80;
+  // legs and boots
+  [[-9, f], [1, -f]].forEach(([o, s]) => { R(g, '#2a2430', cx + o + s, base - 29, 8, 25); R(g, '#3c3646', cx + o + s + 1, base - 29, 2, 25); R(g, '#1a1012', cx + o + s - 1, base - 5, 10, 5); R(g, '#3a2a28', cx + o + s - 1, base - 5, 10, 1); });
+  // torso, plaid flannel, wide at the shoulders
+  for (let y = 0; y < 30; y++) { const w = 13 - Math.floor(y / 8), yy = base - 58 + y; for (let x = -w; x < w; x++) { const dark = y % 6 === 3 || (x + 40) % 7 === 2; R(g, x > w - 4 ? '#3a0c10' : dark ? '#2a080c' : x < -w + 3 ? '#8c2c24' : '#6a181a', cx + x, yy, 1, 1); } }
+  R(g, '#1a1012', cx - 11, base - 30, 22, 3); R(g, '#7a5a30', cx - 2, base - 30, 4, 3); // belt
+  // far arm, hands on the saw
+  R(g, '#4a1014', cx + 6, base - 56, 6, 14); R(g, '#4a1014', cx + 8, base - 44, 9, 5); R(g, '#b8a090', cx + 15, base - 45, 4, 4);
+  // chainsaw: engine, handle, bar and moving teeth
+  const sx = cx + 4, sy = base - 43;
+  R(g, '#7c2a0c', sx, sy, 16, 11); R(g, '#c8501c', sx, sy, 16, 9); R(g, '#e8742c', sx, sy, 16, 2); R(g, '#1a1214', sx + 3, sy + 4, 6, 3); R(g, '#1a1214', sx + 2, sy - 5, 12, 2); R(g, '#1a1214', sx + 2, sy - 5, 2, 6); R(g, '#1a1214', sx + 12, sy - 5, 2, 6);
+  R(g, '#8a8490', sx + 16, sy + 2, 22, 6); R(g, '#c0bcc4', sx + 16, sy + 2, 22, 1); R(g, '#5a5460', sx + 16, sy + 7, 22, 1); R(g, '#8a8490', sx + 38, sy + 3, 2, 4);
+  for (let i = 0; i < 23; i++) if ((i + f) % 2) { R(g, '#2a242c', sx + 16 + i, sy + 1, 1, 1); R(g, '#2a242c', sx + 16 + i, sy + 8, 1, 1); }
+  // near arm over the top handle
+  R(g, '#7c2420', cx - 12, base - 56, 6, 12); R(g, '#7c2420', cx - 8, base - 46, 14, 5); R(g, '#c8b0a0', cx + 5, base - 49, 5, 4); R(g, '#9c8474', cx + 5, base - 46, 5, 1);
+  // candle head, crater rim, wax running down onto the shoulders
+  const hx = cx - 7, hy = base - 76;
+  R(g, '#3a0c10', cx - 3, base - 60, 7, 3);
+  for (let y = 0; y < 17; y++) for (let x = 0; x < 14; x++) { const rim = y < 2 && (x * 5 + 3) % 7 < 3; if (rim) continue; R(g, x > 10 ? '#b8a888' : x < 2 ? '#fff6e4' : y < 3 ? '#fff0d8' : '#ece0c4', hx + x, hy + y, 1, 1); }
+  [[1, 4], [4, 7], [9, 3], [12, 6]].forEach(([x, l]) => { R(g, '#ece0c4', hx + x, hy + 17, 2, l); R(g, '#c8b898', hx + x + 1, hy + 17 + l - 1, 1, 1); });
+  R(g, '#ece0c4', cx - 13, base - 59, 4, 3); R(g, '#ece0c4', cx + 8, base - 58, 5, 2);
+  R(g, '#0a0406', hx + 3, hy + 6, 3, 3); R(g, '#0a0406', hx + 9, hy + 6, 3, 3); R(g, '#ff5a20', hx + 4, hy + 7, 1, 1); R(g, '#ff5a20', hx + 10, hy + 7, 1, 1);
+  [[3, 12], [4, 13], [5, 12], [6, 13], [7, 12], [8, 13], [9, 12], [10, 13]].forEach(([x, y]) => R(g, '#2a0a0c', hx + x, hy + y, 1, 1));
+  // the wick, still burning
+  R(g, '#1a0a0a', hx + 6, hy - 2, 1, 3); R(g, '#c8401c', hx + 5 + f, hy - 6, 2, 4); R(g, '#f8942c', hx + 6, hy - 5 + f, 1, 2); R(g, '#ffe8a8', hx + 6, hy - 3, 1, 1);
   return outline(c, [40, 6, 8]);
 }
 
