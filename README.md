@@ -14,7 +14,7 @@ It opens on an old TV. Tap the knob until you reach channel 3, then push the tap
 - **Drag a dog** into him to scare him off.
 - **Drag Noelle or Ben** into him to hit him. He's knocked back and dazed for a moment, and they can swing again after a couple of seconds.
 - **Get through the gate** to survive the night. He's faster every night.
-- **Tap Noelle** (or the guitar button) for a riff that stuns him.
+- **Tap Noelle** (or the guitar button) to play Agilé (it must be Italian), her double-neck, for a riff that stuns him.
 - **Tap Ben** (or the wig button) for a disguise. Wick can't recognize him, and stops to stare if he's close.
 - **Tap a dog** to say hello. Drag empty ground to look around.
 - **Keyboard:** 1 to 4 picks a character, arrows or WASD move, Space does the trick.

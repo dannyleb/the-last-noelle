@@ -49,12 +49,13 @@
   function light(c) { if (c.lit) return; c.lit = true; c.cool = 1; puff(c.x, c.y - c.h - 2, 6, ['#ffdc9a', '#f07828', '#c8401c']); Sound.play('light', pan(c.x)); if (!gate.open && candles.filter(k => k.lit).length >= need) { gate.open = true; gate.t = t; Sound.play('gate'); } }
   function snuff(c) { if (!c.lit) return; c.lit = false; c.cool = 1; puff(c.x, c.y - c.h - 3, 5, ['#6a5058', '#8a6a68'], 6, 12); Sound.play('out', pan(c.x)); if (!blackout && candles.every(k => !k.lit)) { caught = false; blackout = 2.2; Sound.play('dark'); } }
 
-  const lines = { noelle: ['Encore!', 'Louder!', 'Two necks!'], ben: ['Lovefool', 'Valentine?', 'Gorgeous'], pen: ['Woof!', 'Bork', 'Awoo'], arch: ['Yip yip!', 'Arf!', 'Snack?'] };
+  const lines = { noelle: ['Agilé!', 'Louder, Agilé!', 'Two necks!'], ben: ['Lovefool', 'Valentine?', 'Gorgeous'], pen: ['Woof!', 'Bork', 'Awoo'], arch: ['Yip yip!', 'Arf!', 'Snack?'] };
   function trick(a) {
     if (a === noelle) { if (power.riff > 0) return busy(a, 'Tuning up'); power.riff = RIFF.wait; power.ring = 0; }
     if (a === ben) { if (power.wig > 0) return busy(a, 'Wig needs air'); power.wig = WIG.wait; power.worn = WIG.hold; }
-    a.trick = a.kind === 'dog' ? .7 : 2; say(a, lines[a.id][Math.random() * 3 | 0]); Sound.play({ noelle: 'riff', ben: 'shades', pen: 'woof', arch: 'yip' }[a.id], pan(a.x), .15); if (a.kind === 'dog') { a.rest = 0; heart(a); } }
+    a.trick = a.kind === 'dog' ? .7 : 2; if (a === noelle && !named) { named = true; say(a, 'Agilé (it must be Italian)', 2.4); } else say(a, lines[a.id][Math.random() * 3 | 0]); Sound.play({ noelle: 'riff', ben: 'shades', pen: 'woof', arch: 'yip' }[a.id], pan(a.x), .15); if (a.kind === 'dog') { a.rest = 0; heart(a); } }
 
+  let named = false; // the guitar introduces itself once
   const busy = (a, s) => { say(a, s, 1); Sound.play('talk', pan(a.x), .3, a === noelle ? 1.25 : .8); };
   // corner buttons, so a second thumb can use them mid-run
   const buttons = () => { const k = W / innerWidth, s = Math.max(22, Math.ceil(48 * k)), x = W - s - Math.ceil(10 * k), y = H - Math.ceil(64 * k) - s; return [{ a: ben, x, y, s, left: power.wig / WIG.wait }, { a: noelle, x, y: y - s - 4, s, left: power.riff / RIFF.wait }]; };
